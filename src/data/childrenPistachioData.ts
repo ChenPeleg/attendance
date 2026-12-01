@@ -167,7 +167,7 @@ export const childrenBaseData: ChildModel [] = [{
 }, {
     id: 27,
     name: 'דוריה',
-    school: SchoolType.Nitzanim,
+    school: SchoolType.Galil,
     schoolClass: SchoolClass.First,
     boyOrGirl: Gender.Girl,
 }, {
