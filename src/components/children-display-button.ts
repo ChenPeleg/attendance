@@ -14,7 +14,7 @@ export class ChildrenDisplayButton extends AppBaseComponent(LitElement) {
     @state() private displayType: ChildrenDisplayType = globalStore.getState().childrenDisplayType;
 
 
-    clickOption(): void {
+    handleDisplayToggle(): void {
 
         globalStore.dispatch({
             type: ActionType.changeListOrGrid,
@@ -40,7 +40,7 @@ export class ChildrenDisplayButton extends AppBaseComponent(LitElement) {
                     ${Txt.displayLayout}
                     </span>
                 <span>
-                    <button @click=${() => this.clickOption()}
+                    <button @click=${() => this.handleDisplayToggle()}
                             data-testid="display-toggle"
                             class="menu-segment">
                         <span class="${this.displayType === ChildrenDisplayType.List ? 'on' : ''}">

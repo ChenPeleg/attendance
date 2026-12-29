@@ -33,15 +33,18 @@
     "build": "tsc && vite build",
     "e2e": "playwright test ",
     "build:pages": "tsc && vite build --mode production",
-    "preview": "vite build --mode test && vite preview "
+    "preview": "vite build --mode test && vite preview ",
+    "test": "vitest run"
   },
   "dependencies": {
     "lit": "^3.2.1"
   },
   "devDependencies": {
     "@types/node": "^25.0.3",
+    "happy-dom": "^21.0.4",
     "playwright": "^1.65.0",
     "typescript": "^5.9.3",
-    "vite": "^7.3.0"
+    "vite": "^7.3.0",
+    "vitest": "^5.1.2"
   }
 }

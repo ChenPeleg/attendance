@@ -1,5 +1,8 @@
 import {AbstractBaseService} from './provider/AbstractBaseService.ts';
 import {ServicesResolver} from './provider/ServiceResolverClass.ts';
+import {FIVE_MINUTES_MS, ONE_DAY_MS} from '../constants/index.ts';
+import {EncodingError} from '../models/errors.ts';
+import {base64ToBytes, bytesToBase64} from '../utils/base64.ts';
 
 /**
  * Service responsible for encoding and decoding timestamps.
@@ -7,11 +10,10 @@ import {ServicesResolver} from './provider/ServiceResolverClass.ts';
  * Handles clock skew with a 24-hour future buffer.
  */
 export class TimestampEncoderService extends AbstractBaseService {
-    private static readonly FIVE_MINUTES = 5 * 60 * 1000;
     // Buffer to handle clock skew (sender slightly in future relative to receiver)
     // or if the timestamp is legitimately slightly in the future.
-    // 288 * 5 mins = 24 hours.
-    private static readonly FUTURE_BUFFER = 288;
+    // Counted in 5-minute intervals.
+    private static readonly FUTURE_BUFFER = ONE_DAY_MS / FIVE_MINUTES_MS;
 
     constructor(provider: ServicesResolver) {
         super(provider);
@@ -24,34 +26,29 @@ export class TimestampEncoderService extends AbstractBaseService {
      * @returns Base64 encoded string
      */
     public encodeTime(current: number, history: number[]): string {
-        const timestamps = [current, ...history].map(ts => Math.round(ts / TimestampEncoderService.FIVE_MINUTES));
+        const timestamps = [current, ...history].map(ts => Math.round(ts / FIVE_MINUTES_MS));
         const buffer = new ArrayBuffer(timestamps.length * 2);
         const view = new DataView(buffer);
         timestamps.forEach((ts, index) => {
             view.setUint16(index * 2, ts & 0xFFFF, true);
         });
-        const byteArray = new Uint8Array(buffer);
-        return btoa(String.fromCharCode(...byteArray));
+        return bytesToBase64(new Uint8Array(buffer));
     }
 
     /**
      * Decodes a base64 string into timestamps.
      * @param encodedState - Base64 encoded string
      * @returns Object with current timestamp and history array
-     * @throws Error if decoding fails
+     * @throws EncodingError if the string is not a valid encoding
      */
     public decodeTime(encodedState: string): { current: number, history: number[] } {
         try {
-            const binaryString = atob(encodedState);
-            const byteArray = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                byteArray[i] = binaryString.charCodeAt(i);
-            }
+            const byteArray = base64ToBytes(encodedState);
             const view = new DataView(byteArray.buffer);
             const timestamps: number[] = [];
 
             const now = Date.now();
-            const currentIntervals = Math.round(now / TimestampEncoderService.FIVE_MINUTES);
+            const currentIntervals = Math.round(now / FIVE_MINUTES_MS);
             const highBits = currentIntervals & ~0xFFFF;
 
             for (let i = 0; i < byteArray.length / 2; i++) {
@@ -65,7 +62,7 @@ export class TimestampEncoderService extends AbstractBaseService {
                     reconstructed -= 0x10000;
                 }
 
-                timestamps.push(reconstructed * TimestampEncoderService.FIVE_MINUTES);
+                timestamps.push(reconstructed * FIVE_MINUTES_MS);
             }
 
             if (timestamps.length === 0) {
@@ -77,8 +74,7 @@ export class TimestampEncoderService extends AbstractBaseService {
                 history: timestamps.slice(1)
             };
         } catch (e) {
-            console.error('Failed to decode time', e);
-            throw e;
+            throw new EncodingError('Failed to decode the timestamps', e);
         }
     }
 }

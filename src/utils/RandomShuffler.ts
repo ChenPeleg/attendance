@@ -13,7 +13,7 @@
  * @template T The type of array elements
  * @param array The array to shuffle
  * @param seed The random seed (0 = no shuffle, >0 = deterministic shuffle)
- * @returns A new shuffled array (does not modify original)
+ * @returns A new shuffled array, or the array itself when the seed is 0 (never modifies the original)
  *
  * @example
  * ```typescript
@@ -21,7 +21,7 @@
  * const shuffled = shuffleWithSeed(items, 42);
  * // Same seed always produces same order
  * const shuffled2 = shuffleWithSeed(items, 42);
- * // shuffled === shuffled2
+ * // shuffled and shuffled2 have the same order
  * ```
  */
 export function shuffleWithSeed<T>(array: T[], seed: number): T[] {
@@ -29,15 +29,7 @@ export function shuffleWithSeed<T>(array: T[], seed: number): T[] {
         return array;
     }
 
-    // Mulberry32 seeded random number generator
-    let currentSeed = seed;
-    const random = (): number => {
-        let t = currentSeed += 0x6D2B79F5;
-        t = Math.imul(t ^ t >>> 15, t | 1);
-        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-
+    const random = seededRandom(seed);
     return array
         .map(value => ({
             value,

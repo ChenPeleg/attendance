@@ -1,7 +1,7 @@
 import {AbstractBaseService} from './provider/AbstractBaseService.ts';
 import {AttendanceStoreShare} from '../models/AttendanceStore.ts';
 import {ServicesResolver} from './provider/ServiceResolverClass.ts';
-import {RangedId} from '../models/RangedId.ts';
+import {ManualChild} from '../models/ManualChild.ts';
 import {ChildStateEncoderService} from './ChildStateEncoder.service.ts';
 import {TimestampEncoderService} from './TimestampEncoder.service.ts';
 
@@ -19,11 +19,11 @@ export class StateDecoderEncoderService extends AbstractBaseService {
         this.timestampEncoder = provider.getService(TimestampEncoderService);
     }
 
-    public encode(state: AttendanceStoreShare, extraChildren: {id: RangedId, name: string, manuallyAdded: true}[] = []): string {
+    public encode(state: AttendanceStoreShare, extraChildren: ManualChild[] = []): string {
         return this.childStateEncoder.encode(state, extraChildren);
     }
 
-    public decode(encodedState: string, extraChildren: {id: RangedId, name: string, manuallyAdded: true}[] = []): AttendanceStoreShare {
+    public decode(encodedState: string, extraChildren: ManualChild[] = []): AttendanceStoreShare {
         return this.childStateEncoder.decode(encodedState, extraChildren);
     }
 

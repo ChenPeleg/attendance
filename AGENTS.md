@@ -26,7 +26,8 @@ This is a **Lit-based Progressive Web App (PWA)** for tracking student attendanc
 ### Build & Run
 - **Dev Server**: `npm run dev` (Vite).
 - **Build**: `npm run build` (TSC + Vite).
-- **Tests**: `npm run e2e` (Playwright). Checks `playwright.config.ts`.
+- **Unit tests**: `npm test` (Vitest with happy-dom). Test files sit next to the code as `src/**/*.test.ts`.
+- **End-to-end tests**: `npm run e2e` (Playwright). Checks `playwright.config.ts`.
 - **Hot Updates**: `vite.config.ts` is configured to run `src/scripts/run-on-file-change.js` on file changes with a custom plugin.
 
 ### Key Commands
@@ -34,10 +35,17 @@ This is a **Lit-based Progressive Web App (PWA)** for tracking student attendanc
 npm install      # Install dependencies
 npm run dev      # Start dev server
 npm run build    # Production build
+npm test         # Run unit tests
 npm run e2e      # Run end-to-end tests
 ```
 
 ## 🧩 Patterns & Conventions
+
+### Shared Code
+- **Constants**: `src/constants/index.ts` holds named times, limits and encoding sizes.
+- **Utilities**: `src/utils/` holds pure functions (arrays, base64, shuffling).
+- **Errors**: `src/models/errors.ts`. Encoding throws an `EncodingError`; saving to local storage logs a `StorageError` and goes on. The caller shows the user a message.
+- **Event handlers**: name them `handle<Noun><Event>`, such as `handleChildClick`.
 
 ### Component Creation
 1. Create new component in `src/components/` (or `layout/`, `ui/` depending on usage).

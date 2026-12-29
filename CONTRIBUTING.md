@@ -119,13 +119,16 @@ render() {
 ### Running Tests
 
 ```bash
+# Run unit tests
+npm test
+
 # Run end-to-end tests
 npm run e2e
 ```
 
 ### Writing Tests
 
-- Place test files in the `e2e/` directory
+- Place end-to-end test files in the `e2e/` directory, and unit tests next to the code as `*.test.ts`
 - Use Playwright for end-to-end testing
 - Test critical user flows and new features
 - Include tests for both Hebrew and English scenarios if applicable
@@ -157,7 +160,7 @@ test('attendance tracking works', async ({ page }) => {
 
 2. **Testing**
    - Test your changes manually in the browser
-   - Run existing tests: `npm run e2e`
+   - Run existing tests: `npm test` and `npm run e2e`
    - Add new tests for new features
 
 3. **Build**

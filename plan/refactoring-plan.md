@@ -391,7 +391,15 @@ export class StoreController implements ReactiveController {
 
 ---
 
-## Phase 3: Low Priority Refactoring (Code Quality)
+## ✅ Phase 3: Low Priority Refactoring (Code Quality) - COMPLETED
+
+What differs from the text below:
+- **3.1**: the ID constant is 6 bits, not 5. The byte had a free bit, and with 29 children in the list a third
+  child added by hand (id 32) made sharing fail without a message. Old links still work.
+- **3.2**: handlers follow `handle<Noun><Event>`. `ActionType` values keep their names.
+- **3.4**: `src/utils/array.ts` and `src/utils/base64.ts` hold code that was in use or repeated. No `string.ts` or
+  `date.ts`: nothing would use them, and `TimeAndDateService` already covers dates.
+- **3.5**: a list that cannot be shared now shows a message instead of sharing a link without data.
 
 ### 3.1 Replace Magic Numbers with Named Constants
 
@@ -633,7 +641,10 @@ export class StorageError extends AttendanceError {
 
 ---
 
-## Phase 4: Architectural Improvements (Optional)
+## ✅ Phase 4: Architectural Improvements (Optional) - COMPLETED
+
+- **4.1**: only `app-main.ts` filtered and sorted several times per render; it now does so once per state change, in `willUpdate`.
+- **4.2**: Vitest with happy-dom, run by `npm test`. The CI workflow does not run it yet.
 
 ### 4.1 Consider Implementing Computed Properties Pattern
 

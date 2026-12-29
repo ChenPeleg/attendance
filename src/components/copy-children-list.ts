@@ -12,17 +12,14 @@ import {AppBaseComponent} from '../mixins/GlobalStylesheetMixin.ts';
 import {shuffleWithSeed} from '../utils/RandomShuffler.ts';
 import {servicesProvider} from '../services/provider/ServicesProvider.ts';
 import {ChildrenListFormatterService, ChildrenListFormat} from '../services/ChildrenListFormatter.service.ts';
-
-enum CopyFormat {
-    Groups = 'groups', Commas = 'commas', Numbers = 'numbers', TwoGroups = 'two-groups', ThreeGroups = 'three-groups'
-}
+import {COPY_CHECK_MARK_MS} from '../constants/index.ts';
 
 @customElement('copy-children-list')
 export class CopyChildrenList extends AppBaseComponent(LitElement) {
     @state() private randomSeed: number =  0;
     @state() private _presentChildren: ChildStatus[] = [];
     @state() private _showCheckMark: boolean = false;
-    @state() private _selectedFormat: CopyFormat = CopyFormat.Numbers;
+    @state() private _selectedFormat: ChildrenListFormat = ChildrenListFormat.Numbers;
     private _unsubscribe: (() => void) | null = null;
     private _formatterService: ChildrenListFormatterService = servicesProvider.getService(ChildrenListFormatterService);
 
@@ -41,17 +38,17 @@ export class CopyChildrenList extends AppBaseComponent(LitElement) {
         }
     }
 
-    remixTheList = () => {
+    handleShuffleClick = () => {
         this.randomSeed += 1;
     }
 
-    copyToClipboard = () => {
-        const text = this._updateFormatedText(this.randomSeed);
+    handleCopyClick = () => {
+        const text = this._getFormattedText(this.randomSeed);
         navigator.clipboard.writeText(text).then(() => {
             this._showCheckMark = true;
             setTimeout(() => {
                 this._showCheckMark = false;
-            }, 2000);
+            }, COPY_CHECK_MARK_MS);
         });
     }
 
@@ -62,7 +59,7 @@ export class CopyChildrenList extends AppBaseComponent(LitElement) {
 
                 <div class="flex flex-col gap-2">
                     <div class="flex flex-row">
-                        <button @click="${this.copyToClipboard}"
+                        <button @click="${this.handleCopyClick}"
                                 data-testid="copy-list-button"
                                 class="playful-btn btn-highlight">
                             <img src="${copyIcon}" class="w-6 h-6" alt="copy"/>
@@ -84,17 +81,17 @@ export class CopyChildrenList extends AppBaseComponent(LitElement) {
                             <select
                                     class=" px-4 py-3 w-44 bg-secondary playful-shadow cursor-pointer outline-none text-primary font-bold text-sm"
                                     style="border: none; appearance: none; border-radius: 16px;"
-                                    @change="${(e: Event) => this._selectedFormat = (e.target as HTMLSelectElement).value as CopyFormat}"
+                                    @change="${(e: Event) => this._selectedFormat = (e.target as HTMLSelectElement).value as ChildrenListFormat}"
                             >
-                                <option value="${CopyFormat.Numbers}" ?selected="${this._selectedFormat === CopyFormat.Numbers}">מספרים
+                                <option value="${ChildrenListFormat.Numbers}" ?selected="${this._selectedFormat === ChildrenListFormat.Numbers}">מספרים
                                 </option>
-                                <option value="${CopyFormat.Groups}" ?selected="${this._selectedFormat === CopyFormat.Groups}">כיתות
+                                <option value="${ChildrenListFormat.Groups}" ?selected="${this._selectedFormat === ChildrenListFormat.Groups}">כיתות
                                 </option>
-                                <option value="${CopyFormat.TwoGroups}" ?selected="${this._selectedFormat === CopyFormat.TwoGroups}">2 קבוצות
+                                <option value="${ChildrenListFormat.TwoGroups}" ?selected="${this._selectedFormat === ChildrenListFormat.TwoGroups}">2 קבוצות
                                 </option>
-                                <option value="${CopyFormat.ThreeGroups}" ?selected="${this._selectedFormat === CopyFormat.ThreeGroups}">3 קבוצות
+                                <option value="${ChildrenListFormat.ThreeGroups}" ?selected="${this._selectedFormat === ChildrenListFormat.ThreeGroups}">3 קבוצות
                                 </option>
-                                <option value="${CopyFormat.Commas}" ?selected="${this._selectedFormat === CopyFormat.Commas}">פסיקים
+                                <option value="${ChildrenListFormat.Commas}" ?selected="${this._selectedFormat === ChildrenListFormat.Commas}">פסיקים
                                 </option>
 
 
@@ -112,7 +109,7 @@ export class CopyChildrenList extends AppBaseComponent(LitElement) {
                         </div>
                         <div class="h-full">
 
-                            <button @click="${()=>this.remixTheList()}"
+                            <button @click="${()=>this.handleShuffleClick()}"
                                     class="playful-btn h-full" style="padding: 0.6rem 1rem">
                                 <img src=${retry} class="app-icon w-5 h-5   cursor-pointer" alt="retry">
                             </button>
@@ -122,7 +119,7 @@ export class CopyChildrenList extends AppBaseComponent(LitElement) {
                 </div>
 
                 <div class="w-full max-w-md bg-secondary p-3 overflow-ellipsis " style="box-sizing: border-box; border-radius: 18px; height: 30vh; max-height: 30vh; overflow-y: auto;">
-                    <div class="text-primary text-center" id="children-list-to-copy" data-mixchildren="${this.randomSeed}" style="font-size: 22px; white-space: pre-wrap;">${this._updateFormatedText(this.randomSeed)}
+                    <div class="text-primary text-center" id="children-list-to-copy" data-mixchildren="${this.randomSeed}" style="font-size: 22px; white-space: pre-wrap;">${this._getFormattedText(this.randomSeed)}
                     </div> 
                 </div>
             </div>
@@ -133,19 +130,8 @@ export class CopyChildrenList extends AppBaseComponent(LitElement) {
         this._presentChildren = list.filter(c => c.presentToday === PresentToday.Yes);
     }
 
-    private _updateFormatedText(seed: number): string {
-        const children = this._presentChildren.map(c => c);
-        const shuffled = shuffleWithSeed(children, seed);
-
-        // Map component format to service format
-        const formatMap: Record<CopyFormat, ChildrenListFormat> = {
-            [CopyFormat.Commas]: ChildrenListFormat.Commas,
-            [CopyFormat.Numbers]: ChildrenListFormat.Numbers,
-            [CopyFormat.Groups]: ChildrenListFormat.Groups,
-            [CopyFormat.TwoGroups]: ChildrenListFormat.TwoGroups,
-            [CopyFormat.ThreeGroups]: ChildrenListFormat.ThreeGroups
-        };
-
-        return this._formatterService.format(shuffled, formatMap[this._selectedFormat]);
+    private _getFormattedText(seed: number): string {
+        const shuffled = shuffleWithSeed(this._presentChildren, seed);
+        return this._formatterService.format(shuffled, this._selectedFormat);
     }
 }
