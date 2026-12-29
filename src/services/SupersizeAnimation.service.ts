@@ -1,5 +1,6 @@
 import {ServicesResolver} from './provider/ServiceResolverClass.ts';
 import {AbstractBaseService} from './provider/AbstractBaseService.ts';
+import {CONFETTI_MS, EMOJI_CLICKS_TO_DISMISS, EMOJI_MS} from '../constants/index.ts';
 // @ts-ignore
 import {confetti} from '../external/confetti.js'
 
@@ -14,7 +15,7 @@ export class SupersizeAnimationService extends AbstractBaseService {
         setTimeout(() => {
 
             confetti.stop();
-        }, 3000)
+        }, CONFETTI_MS)
     }
 
     showEmojiJumping() {
@@ -31,7 +32,7 @@ export class SupersizeAnimationService extends AbstractBaseService {
             clickCount++;
             // make the image larger
             emojiContainer.style.transform =  `scale(${1.1 + clickCount * 0.2})`
-            if (clickCount >= 3) {
+            if (clickCount >= EMOJI_CLICKS_TO_DISMISS) {
                 emojiContainer.remove()
             }
 
@@ -45,7 +46,7 @@ export class SupersizeAnimationService extends AbstractBaseService {
             emojiContainer.classList.add('jumping');
             setTimeout(() => {
                 removeEmoji()
-            }, 5000)
+            }, EMOJI_MS)
         }
     }
 

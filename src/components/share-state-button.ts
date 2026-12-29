@@ -4,8 +4,6 @@ import {Txt} from '../translations/translations.ts';
 import copyImage from '../assets/svg/copy-content.svg'
 import {servicesProvider} from '../services/provider/ServicesProvider.ts';
 import {ShareUrlService} from '../services/ShareUrl.service.ts';
-import {StateDecoderEncoderService} from '../services/StateDecoderEncoder.service.ts';
-import {StoreService} from '../services/Store.service.ts';
 import {AppBaseComponent} from '../mixins/GlobalStylesheetMixin.ts';
 
 
@@ -13,18 +11,8 @@ import {AppBaseComponent} from '../mixins/GlobalStylesheetMixin.ts';
 export class ShareStateButton extends AppBaseComponent(LitElement) {
 
 
-    async clickOption(): Promise<void> {
+    async handleShareClick(): Promise<void> {
         const shareUrlService = servicesProvider.getService(ShareUrlService);
-        const decoder = servicesProvider.getService(StateDecoderEncoderService)
-      const state = servicesProvider.getService(StoreService).store.getState()
-        const result = decoder.encode({
-            attendance :
-            state
-            .attendance,
-            history : []
-        })
-        console.log('result', result)
-
         await shareUrlService.shareStateUrl();
     }
 
@@ -36,7 +24,7 @@ export class ShareStateButton extends AppBaseComponent(LitElement) {
                     ${Txt.shareList}
                     </span>
                 <span>
-                             <button @click=${() => this.clickOption()}
+                             <button @click=${() => this.handleShareClick()}
                                      data-testid="share-data-button"
                                      class="menu-icon-btn" style="--icon-bubble: var(--bubble-green)">
                         <img src="${copyImage}" class="w-7 h-7 app-icon"

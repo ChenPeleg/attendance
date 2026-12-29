@@ -146,6 +146,7 @@ npm run build:pages  # Build for GitHub Pages deployment
 npm run preview      # Preview production build
 
 # Testing
+npm test             # Run unit tests
 npm run e2e          # Run end-to-end tests
 ```
 
@@ -173,6 +174,7 @@ npm run e2e          # Run end-to-end tests
 
 6. **Run tests**
    ```bash
+   npm test
    npm run e2e
    ```
 

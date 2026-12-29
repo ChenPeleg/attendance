@@ -25,12 +25,12 @@ export class SideMenuContent extends LitElement {
 
     }
 
-    openAdvanced() {
+    handleAdvancedClick() {
        servicesProvider.getService(SearchParamsService).patchParams({
            dialog: 'lists'
        })
     }
-    onReset() {
+    handleResetClick() {
         globalStore.dispatch({
             type: ActionType.clearAllData,
             payload: null
@@ -49,7 +49,7 @@ export class SideMenuContent extends LitElement {
 
                     </span>
                     <span>
-                             <button @click=${() => this.addChild()}
+                             <button @click=${() => this.handleAddChildClick()}
                                      data-testid="add-child-button"
                                      class="menu-icon-btn" style="--icon-bubble: var(--bubble-red)">
                         <img src=${addChild} class="w-7 h-7 app-icon" alt="menu"/>
@@ -62,7 +62,7 @@ export class SideMenuContent extends LitElement {
                         
                     </span>
                     <span>
-                             <button @click=${() => this.onReset()}
+                             <button @click=${() => this.handleResetClick()}
                                      class="menu-icon-btn" style="--icon-bubble: var(--bubble-yellow)">
                         <img src=${clearIcon} class="w-7 h-7 app-icon" alt="menu"/>
                     </button>
@@ -89,7 +89,7 @@ export class SideMenuContent extends LitElement {
 
                     </span>
                     <span>
-                             <button @click=${() => this.openAdvanced()}
+                             <button @click=${() => this.handleAdvancedClick()}
                                      data-testid="advanced-button"
                                      class="menu-icon-btn" style="--icon-bubble: var(--bubble-orange)">
                         <img src=${advanceDataIcon} class="w-7 h-7 app-icon" alt="menu"/>
@@ -104,14 +104,14 @@ export class SideMenuContent extends LitElement {
                     <install-pwa-button></install-pwa-button>
                 </div>
                 <div class="  w-full  ">
-                    <p class="text-sm text-faded px-1" @click=${() => this.onAppInfoClick()}>🛈 ${Txt.appInfo}</p>
+                    <p class="text-sm text-faded px-1" @click=${() => this.handleAppInfoClick()}>🛈 ${Txt.appInfo}</p>
                 </div>
             </div>
         `;
     }
 
 
-    private addChild() {
+    private handleAddChildClick() {
         const childName = prompt(Txt.enterChildName);
         if (!childName) {
             return;
@@ -122,7 +122,7 @@ export class SideMenuContent extends LitElement {
         })
     }
 
-    private onAppInfoClick() {
+    private handleAppInfoClick() {
         const devModeService = servicesProvider.getService(DevModeService);
         const activated = devModeService.registerClick();
         if (activated) {

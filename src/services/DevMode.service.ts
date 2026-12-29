@@ -1,6 +1,7 @@
 import {AbstractBaseService} from './provider/AbstractBaseService.ts';
 import {ServicesResolver} from './provider/ServiceResolverClass.ts';
 import {LocalStorageService} from './LocalStorage.service.ts';
+import {DEV_MODE_CLICK_COUNT, DEV_MODE_CLICK_WINDOW_MS} from '../constants/index.ts';
 
 /**
  * Service responsible for managing developer mode functionality.
@@ -8,8 +9,6 @@ import {LocalStorageService} from './LocalStorage.service.ts';
  */
 export class DevModeService extends AbstractBaseService {
     private static readonly DEV_MODE_KEY = 'devMode';
-    private static readonly CLICK_WINDOW_MS = 1000;
-    private static readonly REQUIRED_CLICKS = 3;
 
     private clickTimes: number[] = [];
 
@@ -56,14 +55,14 @@ export class DevModeService extends AbstractBaseService {
 
         // Remove clicks older than the time window
         this.clickTimes = this.clickTimes.filter(
-            t => now - t < DevModeService.CLICK_WINDOW_MS
+            t => now - t < DEV_MODE_CLICK_WINDOW_MS
         );
 
         // Add current click
         this.clickTimes.push(now);
 
         // Check if we have enough clicks to activate dev mode
-        if (this.clickTimes.length >= DevModeService.REQUIRED_CLICKS) {
+        if (this.clickTimes.length >= DEV_MODE_CLICK_COUNT) {
             this.clickTimes = [];
             this.enableDevMode();
             return true;

@@ -5,6 +5,10 @@ import {StoreService} from './Store.service.ts';
 import {ChildStatus} from '../models/ChildStatus.ts';
 import {PresentToday} from '../models/presentToday.ts';
 import {RangedId} from '../models/RangedId.ts';
+import {ManualChild} from '../models/ManualChild.ts';
+import {EncodingError} from '../models/errors.ts';
+import {CHILD_ID_BITS, CHILD_STATUS_BITS} from '../constants/index.ts';
+import {base64ToBytes, bytesToBase64} from '../utils/base64.ts';
 
 export enum ChildByteStatus {
     PresentAndNotChecked = 0, PresentAndChecked = 1, PresentAndUnchecked = 2, NotPresent = 3,
@@ -12,14 +16,12 @@ export enum ChildByteStatus {
 
 /**
  * Service responsible for encoding and decoding child attendance state.
- * Uses bit-packing to store child IDs (5 bits) and status (2 bits).
- * Maximum supported: 32 children (2^5).
+ * Packs each child into one byte: the ID in the high 6 bits, the status in the low 2 bits.
+ * The highest supported ID is 63.
  */
 export class ChildStateEncoderService extends AbstractBaseService {
-    // Constants definition
-    private static readonly ID_BITS = 5;       // Max 31
-    private static readonly ENUM_BITS = 2;     // Max 3
-    private static readonly ENUM_MASK = (1 << ChildStateEncoderService.ENUM_BITS) - 1; // 0b11 (3 in decimal)
+    private static readonly MAX_ID = (1 << CHILD_ID_BITS) - 1;
+    private static readonly MAX_STATUS = (1 << CHILD_STATUS_BITS) - 1; // also the bit mask of the status
 
     constructor(provider: ServicesResolver) {
         super(provider);
@@ -27,23 +29,21 @@ export class ChildStateEncoderService extends AbstractBaseService {
 
     /**
      * Encodes a child ID and status into a single byte.
-     * @param id - Child ID (0-31)
+     * @param id - Child ID (0-63)
      * @param enumVal - Status enum value (0-3)
      * @returns Packed byte containing both values
-     * @throws Error if values are out of range
+     * @throws EncodingError if values are out of range
      */
     private encodeData(id: RangedId, enumVal: number): number {
-        const ID_BITS = ChildStateEncoderService.ID_BITS;
-        const ENUM_BITS = ChildStateEncoderService.ENUM_BITS;
-
-        if (id < 0 || id >= (1 << ID_BITS)) {
-            throw new Error(`ID must be between 0 and ${(1 << ID_BITS) - 1}`);
+        const {MAX_ID, MAX_STATUS} = ChildStateEncoderService;
+        if (id < 0 || id > MAX_ID) {
+            throw new EncodingError(`ID must be between 0 and ${MAX_ID}, got ${id}`);
         }
-        if (enumVal < 0 || enumVal >= (1 << ENUM_BITS)) {
-            throw new Error(`Enum must be between 0 and ${(1 << ENUM_BITS) - 1}`);
+        if (enumVal < 0 || enumVal > MAX_STATUS) {
+            throw new EncodingError(`Status must be between 0 and ${MAX_STATUS}, got ${enumVal}`);
         }
 
-        return (id << ENUM_BITS) | enumVal;
+        return (id << CHILD_STATUS_BITS) | enumVal;
     }
 
     /**
@@ -53,8 +53,8 @@ export class ChildStateEncoderService extends AbstractBaseService {
      */
     private decodeData(packedByte: number) {
         return {
-            enumVal: packedByte & ChildStateEncoderService.ENUM_MASK,
-            id: (packedByte >> ChildStateEncoderService.ENUM_BITS) as RangedId
+            enumVal: packedByte & ChildStateEncoderService.MAX_STATUS,
+            id: (packedByte >> CHILD_STATUS_BITS) as RangedId
         };
     }
 
@@ -64,7 +64,7 @@ export class ChildStateEncoderService extends AbstractBaseService {
      * @param extraChildren - Additional children to include
      * @returns Base64 encoded string
      */
-    public encode(state: AttendanceStoreShare, extraChildren: {id: RangedId, name: string, manuallyAdded: true}[] = []): string {
+    public encode(state: AttendanceStoreShare, extraChildren: ManualChild[] = []): string {
         const allChildren = [...this.getChildrenList(), ...extraChildren];
         const childrenByte: { id: RangedId, childByteStatus: ChildByteStatus }[] = []
         for (const child of allChildren) {
@@ -79,7 +79,7 @@ export class ChildStateEncoderService extends AbstractBaseService {
             byteArray[i] = this.encodeData(childrenByte[i].id, childrenByte[i].childByteStatus);
         }
 
-        return btoa(String.fromCharCode(...byteArray));
+        return bytesToBase64(byteArray);
     }
 
     /**
@@ -87,15 +87,11 @@ export class ChildStateEncoderService extends AbstractBaseService {
      * @param encodedState - Base64 encoded string
      * @param extraChildren - Additional children to include
      * @returns Decoded attendance state
-     * @throws Error if decoding fails
+     * @throws EncodingError if the string is not valid base64
      */
-    public decode(encodedState: string, extraChildren: {id: RangedId, name: string, manuallyAdded: true}[] = []): AttendanceStoreShare {
+    public decode(encodedState: string, extraChildren: ManualChild[] = []): AttendanceStoreShare {
         try {
-            const binaryString = atob(encodedState);
-            const byteArray = new Uint8Array(binaryString.length);
-            for (let i = 0; i < binaryString.length; i++) {
-                byteArray[i] = binaryString.charCodeAt(i);
-            }
+            const byteArray = base64ToBytes(encodedState);
 
             const allChildren = [...this.getChildrenList(), ...extraChildren];
             const attendanceMap = new Map(allChildren.map(c => [c.id, { ...c } as ChildStatus]));
@@ -115,8 +111,7 @@ export class ChildStateEncoderService extends AbstractBaseService {
                 history: []
             };
         } catch (e) {
-            console.error('Failed to decode state', e);
-            throw e;
+            throw new EncodingError('Failed to decode the children state', e);
         }
     }
 

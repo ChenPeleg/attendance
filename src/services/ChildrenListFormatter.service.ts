@@ -2,6 +2,7 @@ import { AbstractBaseService } from './provider/AbstractBaseService.ts';
 import { ServicesResolver } from './provider/ServiceResolverClass.ts';
 import { ChildStatus } from '../models/ChildStatus.ts';
 import { SchoolClass } from '../models/schoolClass.ts';
+import { chunkArray, groupBy } from '../utils/array.ts';
 
 /**
  * Format options for children list output.
@@ -70,30 +71,19 @@ export class ChildrenListFormatterService extends AbstractBaseService {
      *
      * @example
      * ```typescript
-     * formatByClass([{name: 'Alice', schoolClass: 'כיתה א'}])
-     * // Returns: "כיתה א: Alice"
+     * formatByClass([{name: 'Alice', schoolClass: 'א'}])
+     * // Returns: "א: Alice"
      * ```
      */
     formatByClass(children: ChildStatus[]): string {
-        const groups: Record<string, string[]> = {};
-
-        children.forEach(child => {
-            let groupName = SchoolClass.Other;
-            if ('schoolClass' in child) {
-                groupName = child.schoolClass;
-            }
-            if (!groups[groupName]) {
-                groups[groupName] = [];
-            }
-            groups[groupName].push(child.name);
-        });
-
+        const groups = groupBy(children, child => 'schoolClass' in child ? child.schoolClass : SchoolClass.Other);
         const order = [SchoolClass.First, SchoolClass.Second, SchoolClass.Third, SchoolClass.Fourth, SchoolClass.Other];
         const result: string[] = [];
 
         order.forEach(groupName => {
-            if (groups[groupName] && groups[groupName].length > 0) {
-                result.push(`${groupName}: ${groups[groupName].join(', ')}`);
+            const group = groups.get(groupName);
+            if (group) {
+                result.push(`${groupName}: ${this.formatAsCommaList(group)}`);
             }
         });
 
@@ -122,20 +112,12 @@ export class ChildrenListFormatterService extends AbstractBaseService {
      * ```
      */
     formatSplitGroups(children: ChildStatus[], numberOfGroups: number): string {
-        const result: string[] = [];
-        const chunkSize = Math.ceil(children.length / numberOfGroups);
-
-        for (let i = 0; i < numberOfGroups; i++) {
-            const chunk = children.slice(i * chunkSize, (i + 1) * chunkSize);
-            if (chunk.length === 0) continue;
-
-            result.push(`--- קבוצה ${i + 1} ---`);
-            result.push(chunk.map((child, idx) => `${idx + 1}. ${child.name}`).join('\n'));
-            if (i < numberOfGroups - 1) {
-                result.push('');
-            }
+        if (children.length === 0) {
+            return '';
         }
-        return result.join('\n');
+        return chunkArray(children, Math.ceil(children.length / numberOfGroups))
+            .map((group, i) => `--- קבוצה ${i + 1} ---\n${this.formatAsNumberedList(group)}`)
+            .join('\n\n');
     }
 
     /**

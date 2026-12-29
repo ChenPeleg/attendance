@@ -1,7 +1,6 @@
 import {AbstractBaseService} from './provider/AbstractBaseService.ts';
 import {DataShareService} from './DataShare.service.ts';
 import {ServicesResolver} from './provider/ServiceResolverClass.ts';
-import {globalStore} from '../store/Store.ts';
 import {Txt} from '../translations/translations.ts';
 import {StoreService} from './Store.service.ts';
 import {ActionType} from '../models/AppAction.ts';
@@ -14,9 +13,16 @@ export class ShareUrlService extends AbstractBaseService {
     }
 
     async shareStateUrl(): Promise<void> {
-        const state = globalStore.getState();
+        const state = this.servicesResolver.getService(StoreService).store.getState();
         const dataShareService = this.servicesResolver.getService(DataShareService);
-        const url = dataShareService.getShareUrl(state);
+        let url: string;
+        try {
+            url = dataShareService.getShareUrl(state);
+        } catch (e) {
+            console.error('Failed to build the share link', e);
+            alert(Txt.shareFailed);
+            return;
+        }
 
         if (navigator.share) {
             try {
@@ -27,21 +33,21 @@ export class ShareUrlService extends AbstractBaseService {
                 });
             } catch (error) {
                 console.error('Error sharing:', error);
-                try {
-                    await navigator.clipboard.writeText(url);
-                    alert(Txt.copyContent);
-                } catch (err) {
-                    console.error('Failed to copy: ', err);
-                }
+                await this.copyUrl(url);
             }
-        } else {
-            console.log('Web Share API not supported', url);
-            try {
-                await navigator.clipboard.writeText(url);
-                alert(Txt.copyContent);
-            } catch (err) {
-                console.error('Failed to copy: ', err);
-            }
+        } else if (!await this.copyUrl(url)) {
+            alert(Txt.shareFailed);
+        }
+    }
+
+    private async copyUrl(url: string): Promise<boolean> {
+        try {
+            await navigator.clipboard.writeText(url);
+            alert(Txt.copyContent);
+            return true;
+        } catch (err) {
+            console.error('Failed to copy: ', err);
+            return false;
         }
     }
 

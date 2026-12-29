@@ -36,7 +36,7 @@ export class AppCockpit extends AppBaseComponent(LitElement) {
         icon: busIcon
     } : null].filter(Boolean) as CockpitButton[];
     @state() storeState: AttendanceStore | null = globalStore.getState();
-    private cockPitClick:  (displayType : DisplayType) => void = (displayType) => {
+    private handleTabClick:  (displayType : DisplayType) => void = (displayType) => {
         globalStore.dispatch({
             type: ActionType.changeDisplayedTab,
             payload: displayType
@@ -58,7 +58,7 @@ export class AppCockpit extends AppBaseComponent(LitElement) {
         const isActive = this.displayType === button.id;
         return html`
             <div class="flex flex-row items-center">
-            <button @click=${()=>this.cockPitClick(button.id)} data-testid="nav_${button.id}" class="h-10 px-3 cursor-pointer flex flex-row
+            <button @click=${()=>this.handleTabClick(button.id)} data-testid="nav_${button.id}" class="h-10 px-3 cursor-pointer flex flex-row
               ${isActive ? ' bg-tab-active font-bold ' : ' ' }
              justify-center items-center
             transition-all ease-in-out duration-300

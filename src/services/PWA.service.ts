@@ -1,3 +1,4 @@
+import {INSTALL_PROMPT_TIMEOUT_MS} from '../constants/index.ts';
 import {ServicesResolver} from './provider/ServiceResolverClass.ts';
 import {AbstractBaseService} from './provider/AbstractBaseService.ts';
 
@@ -25,7 +26,7 @@ export class PWAService extends AbstractBaseService {
         return new Promise((resolve, _reject) => {
             const timeout = setTimeout(() => {
                 resolve(false);
-            }, 1000);
+            }, INSTALL_PROMPT_TIMEOUT_MS);
 
             window.addEventListener('beforeinstallprompt', (_event) => {
                 _event.preventDefault();

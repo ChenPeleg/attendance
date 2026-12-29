@@ -26,6 +26,7 @@ const translations = {
     'appInfo': 'המידע נשמר על מכשיר זה בלבד, ולא נשלח לשירותים חיצוניים',
     'devMode': 'כלי מפתחים פעיל',
     installApp: 'התקנה',
+    shareFailed: 'השיתוף נכשל',
     copyContent: 'העתק רשימה',
     close: 'סגור',
     'loadDataFromUrl': 'האם לטעון רשימה שנשלחה?',

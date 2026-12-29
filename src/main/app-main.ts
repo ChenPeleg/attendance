@@ -25,6 +25,19 @@ export class AppMain extends AppBaseComponent(LitElement) {
     @state() storeState: AttendanceStore | null = globalStore.getState();
     private displayType: DisplayType = this.storeState?.display || DisplayType.Attendance;
 
+    // Derived from storeState in willUpdate, so they are computed once per state change
+    private presentChildren: ChildStatus[] = [];
+    private sortedChildren: ChildStatus[] = [];
+
+    willUpdate(changedProperties: Map<PropertyKey, unknown>) {
+        if (changedProperties.has('storeState')) {
+            // In day settings applyFilters keeps every child, also the absent ones
+            this.presentChildren = servicesProvider.getService(ChildrenFilterService)
+                .applyFilters(this.storeState?.attendance || [], this.displayType);
+            this.sortedChildren = servicesProvider.getService(SortService).sortChildren(this.presentChildren);
+        }
+    }
+
     firstUpdated(changedProperties: Map<PropertyKey, unknown>) {
         super.firstUpdated(changedProperties);
         globalStore.subscribe((state: AttendanceStore) => {
@@ -44,8 +57,8 @@ export class AppMain extends AppBaseComponent(LitElement) {
             <div class="flex flex-col items-start justify-center   gap-3 pr-4 text-primary">
                 <div class="${this.displayType !== DisplayType.DaySettings ? 'contents' : 'hidden'}">
                     <past-counts .lastAttendanceTimes="${this.getHistoryHours()}"></past-counts>
-                    <children-count .onClick="${() => this.completeList()}" .totalChildren=${this.getPresentChildren().length || 0}
-                                    .checkedInChildren=${this.getPresentChildren().filter(child => child.checkedIn).length || 0}>
+                    <children-count .onClick="${() => this.handleListComplete()}" .totalChildren=${this.presentChildren.length || 0}
+                                    .checkedInChildren=${this.presentChildren.filter(child => child.checkedIn).length || 0}>
                     </children-count>
                 </div>
                 <div class="${this.displayType !== DisplayType.DaySettings ? 'hidden' : ' contents'}">
@@ -70,9 +83,9 @@ export class AppMain extends AppBaseComponent(LitElement) {
         return `flex-col flex gap-4 min-w-56`
     }
 
-    private completeList() {
+    private handleListComplete() {
 
-        if (this.getPresentChildren().some(child => !child.checkedIn)) {
+        if (this.presentChildren.some(child => !child.checkedIn)) {
             return;
         }
         globalStore.dispatch({
@@ -81,7 +94,7 @@ export class AppMain extends AppBaseComponent(LitElement) {
         });
     };
 
-    private childClicked = (child: ChildStatus) => {
+    private handleChildClick = (child: ChildStatus) => {
         switch (this.displayType) {
             case DisplayType.Attendance:
             case DisplayType.SchoolBus:
@@ -110,20 +123,11 @@ export class AppMain extends AppBaseComponent(LitElement) {
         })
     }
 
-    private getPresentChildren() {
-        const filterService = servicesProvider.getService(ChildrenFilterService);
-        const children = this.storeState?.attendance || [];
-        return filterService.applyFilters(children, this.displayType);
-    }
-
     private getChildren() {
-        const children = this.displayType !== DisplayType.DaySettings ? this.getPresentChildren() : this.storeState?.attendance || [];
-        const sortedChildren = servicesProvider.getService(SortService).sortChildren(children);
-
-        return sortedChildren.map(child => {
+        return this.sortedChildren.map(child => {
             return html`
                 <app-child .childrenGridOrList="${this.storeState?.childrenDisplayType}" .child=${child}
-                           .onClick="${() => this.childClicked(child)}" .displayType="${this.displayType}"></app-child>
+                           .onClick="${() => this.handleChildClick(child)}" .displayType="${this.displayType}"></app-child>
             `
         })
     }

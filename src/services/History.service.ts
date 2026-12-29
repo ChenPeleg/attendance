@@ -3,6 +3,7 @@ import {AbstractBaseService} from './provider/AbstractBaseService.ts';
 import {TimeAndDateService} from './TimeAndDate.service.ts';
 import {HistoryModel} from '../models/HistoryModel.ts';
 import {servicesProvider} from './provider/ServicesProvider.ts';
+import {MAX_HISTORY_HOURS_SHOWN} from '../constants/index.ts';
 
 export class HistoryService extends AbstractBaseService {
 
@@ -20,7 +21,7 @@ export class HistoryService extends AbstractBaseService {
         const allRecords = historyRecord.filter(this.isFromToday).map(history => {
             return timeAndDateService.hoursAndMinutes(history.timestamp);
         })
-        return [...new Set(allRecords)].reverse().slice(0, 4);
+        return [...new Set(allRecords)].reverse().slice(0, MAX_HISTORY_HOURS_SHOWN);
     }
 
 

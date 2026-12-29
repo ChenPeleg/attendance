@@ -37,7 +37,6 @@ export class SortService extends AbstractBaseService {
         });
 
 
-        // @ts-ignore
         return childrenFullData.sort((a, b) => {
             if (sortType === SortType.Class) {
                 return sortOrder === SortOrder.Ascending ? (a.schoolClass || '').localeCompare(b.schoolClass) : b.schoolClass.localeCompare(a.schoolClass);
@@ -48,9 +47,8 @@ export class SortService extends AbstractBaseService {
             if (sortType === SortType.Gender) {
                 return sortOrder === SortOrder.Descending ? a.boyOrGirl.localeCompare(b.boyOrGirl) : b.boyOrGirl.localeCompare(a.boyOrGirl);
             }
-        })
-
-
+            return 0;
+        }) as ChildStatus[];
     }
 
     private getSortOrder() {

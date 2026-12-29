@@ -11,6 +11,16 @@ import {StoreService} from '../services/Store.service.ts';
 import {SupersizeAnimationService} from '../services/SupersizeAnimation.service.ts';
 import {RangedId} from '../models/RangedId.ts';
 
+/**
+ * Returns the next state for an action; the given state is never changed.
+ *
+ * Not every action is pure:
+ * - `childAbsentFromDay`, `childPresentInDay` and `completeList` read the current time.
+ * - `completeList` also starts the confetti animation.
+ *
+ * `changeSort` with the current sort type flips the order; another type starts ascending.
+ * `clearAllData` keeps only the display preferences (sort and list or grid).
+ */
 export const appReducer:StoreReducer<AttendanceStore, AppAction> = (state: AttendanceStore, action: AppAction): AttendanceStore => {
     const getLastUpdateTimeStamp = () => {
        return  servicesProvider.getService(TimeAndDateService).createTimestamp();

@@ -40,7 +40,7 @@ export class SortingOptions extends AppBaseComponent(LitElement) {
   @state() private sortType: SortType = globalStore.getState().sortType;
   @state() private sortOrder: SortOrder = globalStore.getState().sortOrder;
 
-  clickOption(sortType: SortType): void {
+  handleSortClick(sortType: SortType): void {
     globalStore.dispatch({
       type: ActionType.changeSort,
       payload: {
@@ -68,7 +68,7 @@ export class SortingOptions extends AppBaseComponent(LitElement) {
 
       return html`
         <button
-          @click="${() => this.clickOption(option)}"
+          @click="${() => this.handleSortClick(option)}"
           data-testid="sort-${option}"
           class="menu-option ${isChosen ? "selected" : ""} h-11 relative flex flex-row justify-center items-center w-full cursor-pointer"
         >
